@@ -1,0 +1,2336 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>MIN-tube OS</title>
+    <meta name="theme-color" content="#00d4ff" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #020612;
+            --bg-gradient: radial-gradient(circle at 50% 0%, #0a132a 0%, #020612 100%);
+            --accent: #00d4ff;
+            --accent-glow: rgba(0, 212, 255, 0.4);
+            --accent2: #7b61ff;
+            --accent3: #ff6fd8;
+            --text: #e2e8f0;
+            --text-dim: #94a3b8;
+            --card-bg: rgba(15, 23, 42, 0.6);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --glass-blur: 18px;
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 10px;
+            --transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+            --green: #10b981;
+            --red: #f43f5e;
+            --yellow: #f59e0b;
+            --shelf-height: 56px;
+            --window-header-bg: rgba(18, 24, 40, 0.92);
+            --window-body-bg: rgba(22, 28, 48, 0.85);
+            --font-display: 'Syne', 'Noto Sans JP', sans-serif;
+            --font-body: 'Noto Sans JP', 'Syne', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg-dark);
+            background-image: var(--bg-gradient);
+            color: var(--text);
+            font-family: var(--font-body);
+            line-height: 1.6;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            cursor: default;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Background Mesh ── */
+        .mesh-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(90px);
+            opacity: 0.12;
+            animation: float 22s infinite alternate;
+        }
+        .orb-1 {
+            width: 420px;
+            height: 420px;
+            background: var(--accent);
+            top: -120px;
+            left: -80px;
+        }
+        .orb-2 {
+            width: 320px;
+            height: 320px;
+            background: var(--accent2);
+            bottom: 8%;
+            right: -60px;
+            animation-delay: -6s;
+        }
+        .orb-3 {
+            width: 260px;
+            height: 260px;
+            background: var(--accent3);
+            top: 40%;
+            left: 50%;
+            animation-delay: -11s;
+            opacity: 0.07;
+        }
+        @keyframes float {
+            0% {
+                transform: translate(0, 0);
+            }
+            100% {
+                transform: translate(50px, 70px);
+            }
+        }
+
+        /* ── ログイン画面 ── */
+        #login-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(2, 6, 18, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+        #login-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .login-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            padding: 40px 36px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(0, 212, 255, 0.06);
+            min-width: 310px;
+            position: relative;
+            overflow: hidden;
+        }
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(to right, var(--accent), var(--accent2));
+        }
+        .login-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(123, 97, 255, 0.2));
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.25);
+            transition: var(--transition);
+            color: #fff;
+        }
+        .login-avatar:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 45px rgba(0, 212, 255, 0.4);
+        }
+        .login-avatar svg {
+            width: 38px;
+            height: 38px;
+        }
+        .login-title {
+            font-family: var(--font-display);
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #fff, #a5b4fc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .login-subtitle {
+            font-size: 12px;
+            color: var(--text-dim);
+            letter-spacing: 1px;
+            margin-top: -6px;
+        }
+        .login-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            width: 270px;
+        }
+        .login-input-group label {
+            font-size: 11px;
+            color: var(--text-dim);
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+        .login-input-group input {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.04);
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: var(--transition);
+            letter-spacing: 1px;
+            font-family: var(--font-body);
+        }
+        .login-input-group input:focus {
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+        }
+        .login-input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.2);
+        }
+        .login-btn {
+            width: 270px;
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            border: none;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            transition: var(--transition);
+            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.3);
+            font-family: var(--font-display);
+        }
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0, 212, 255, 0.45);
+        }
+        .login-btn:active {
+            transform: scale(0.96);
+        }
+        .login-error {
+            font-size: 11px;
+            color: var(--red);
+            min-height: 16px;
+            text-align: center;
+        }
+        .login-hint {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.22);
+            text-align: center;
+            margin-top: -4px;
+        }
+
+        /* ── デスクトップ ── */
+        #desktop {
+            position: fixed;
+            inset: 0;
+            bottom: var(--shelf-height);
+            z-index: 1;
+            overflow: hidden;
+        }
+        #desktop .desktop-icons {
+            position: absolute;
+            top: 22px;
+            left: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 2;
+        }
+        .desktop-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            padding: 10px 14px;
+            border-radius: 14px;
+            transition: var(--transition);
+            width: 78px;
+            text-align: center;
+            border: 1px solid transparent;
+        }
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.08);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+        .desktop-icon .icon-circle {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+            color: #fff;
+            transition: var(--transition);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .desktop-icon:hover .icon-circle {
+            transform: rotate(-4deg) scale(1.08);
+            border-color: var(--accent);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+        .desktop-icon .icon-circle svg {
+            width: 20px;
+            height: 20px;
+        }
+        .desktop-icon span {
+            font-size: 10px;
+            color: var(--text-dim);
+            letter-spacing: 0.2px;
+            font-weight: 500;
+            line-height: 1.2;
+        }
+
+        /* ── シェルフ ── */
+        #shelf {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--shelf-height);
+            z-index: 9000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(10, 16, 28, 0.82);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 0 14px;
+            gap: 2px;
+            transition: background 0.3s ease;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+        }
+        #shelf .shelf-left {
+            display: flex;
+            align-items: center;
+            gap: 1px;
+            position: absolute;
+            left: 10px;
+        }
+        #shelf .shelf-center {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+        #shelf .shelf-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            position: absolute;
+            right: 12px;
+        }
+        .shelf-app {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: var(--transition);
+            background: transparent;
+            border: none;
+            color: #fff;
+            flex-shrink: 0;
+            padding: 0;
+        }
+        .shelf-app svg {
+            width: 18px;
+            height: 18px;
+            pointer-events: none;
+        }
+        .shelf-app:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        .shelf-app:active {
+            transform: scale(0.85);
+        }
+        .shelf-app.active::after {
+            content: '';
+            position: absolute;
+            bottom: 3px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+        .shelf-app.running::after {
+            content: '';
+            position: absolute;
+            bottom: 3px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.45);
+        }
+
+        /* ── システムトレイ ── */
+        .tray-item {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #fff;
+            transition: var(--transition);
+            flex-shrink: 0;
+            border: none;
+            background: transparent;
+            padding: 0;
+            position: relative;
+        }
+        .tray-item svg {
+            width: 16px;
+            height: 16px;
+            pointer-events: none;
+        }
+        .tray-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .tray-clock {
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 8px;
+            transition: var(--transition);
+            white-space: nowrap;
+            flex-shrink: 0;
+            font-family: var(--font-display);
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .tray-clock:hover {
+            background: rgba(255, 255, 255, 0.07);
+        }
+        .tray-clock .date-part {
+            color: var(--text-dim);
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .tray-logout {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #ff8a80;
+            transition: var(--transition);
+            flex-shrink: 0;
+            border: none;
+            background: transparent;
+            padding: 0;
+        }
+        .tray-logout svg {
+            width: 15px;
+            height: 15px;
+        }
+        .tray-logout:hover {
+            background: rgba(255, 80, 80, 0.2);
+            color: #ff5252;
+        }
+
+        /* ── カレンダーポップアップ ── */
+        #calendar-popup {
+            position: fixed;
+            z-index: 9500;
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-md);
+            padding: 16px 14px;
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 212, 255, 0.06);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px) scale(0.95);
+            transition: opacity 0.25s ease, visibility 0.25s ease, transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+            width: 260px;
+            font-family: var(--font-body);
+            pointer-events: none;
+        }
+        #calendar-popup.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+        .cal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            color: #fff;
+            font-weight: 700;
+            font-size: 14px;
+            font-family: var(--font-display);
+        }
+        .cal-header button {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border-radius: 50%;
+            width: 26px;
+            height: 26px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            font-size: 13px;
+            padding: 0;
+        }
+        .cal-header button:hover {
+            background: rgba(255, 255, 255, 0.14);
+            border-color: var(--accent);
+        }
+        .cal-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-size: 10px;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .cal-days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            text-align: center;
+        }
+        .cal-days span {
+            padding: 6px 2px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 11px;
+            color: #ccc;
+            transition: var(--transition);
+            font-weight: 500;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+        }
+        .cal-days span:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        .cal-days span.today {
+            background: var(--accent);
+            color: #000;
+            font-weight: 700;
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+        .cal-days span.other-month {
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* ── ランチャー ── */
+        #launcher-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 8999;
+            background: rgba(0, 0, 0, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+        #launcher-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        #launcher-panel {
+            background: rgba(15, 23, 42, 0.94);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border-radius: var(--radius-lg);
+            padding: 22px 18px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(0, 212, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            max-width: 400px;
+            width: 92%;
+            position: relative;
+        }
+        #launcher-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(to right, var(--accent), var(--accent2));
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        }
+        .launcher-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            padding: 14px 10px;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid transparent;
+            background: transparent;
+            color: #fff;
+            font-family: var(--font-body);
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.2px;
+        }
+        .launcher-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.1);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+        }
+        .launcher-item .l-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: var(--transition);
+        }
+        .launcher-item:hover .l-icon {
+            border-color: var(--accent);
+            box-shadow: 0 0 22px var(--accent-glow);
+        }
+        .launcher-item .l-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        /* ── ウィンドウ ── */
+        .window {
+            position: absolute;
+            min-width: 300px;
+            min-height: 180px;
+            background: var(--window-body-bg);
+            border-radius: var(--radius-md);
+            box-shadow: 0 12px 44px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 100;
+            animation: windowOpen 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        @keyframes windowOpen {
+            from {
+                opacity: 0;
+                transform: scale(0.85) translateY(22px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .window.focused {
+            box-shadow: 0 16px 54px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 212, 255, 0.2), 0 0 30px rgba(0, 212, 255, 0.08);
+            z-index: 200;
+        }
+        .window.maximized {
+            border-radius: 0;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            height: calc(100vh - var(--shelf-height)) !important;
+            animation: none;
+            border: none;
+            box-shadow: none;
+        }
+        .window.minimized {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(40px) scale(0.75);
+            transition: all 0.32s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .window-header {
+            display: flex;
+            align-items: center;
+            padding: 9px 12px;
+            background: var(--window-header-bg);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: grab;
+            gap: 8px;
+            flex-shrink: 0;
+            min-height: 42px;
+            user-select: none;
+        }
+        .window.maximized .window-header {
+            cursor: default;
+        }
+        .window-header:active {
+            cursor: grabbing;
+        }
+        .window-header .win-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: #ccc;
+        }
+        .window-header .win-icon svg {
+            width: 14px;
+            height: 14px;
+        }
+        .window-header .win-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #e2e8f0;
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            letter-spacing: 0.1px;
+            font-family: var(--font-display);
+        }
+        .window-header .win-controls {
+            display: flex;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .win-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            background: rgba(255, 255, 255, 0.04);
+            color: #94a3b8;
+            padding: 0;
+        }
+        .win-btn svg {
+            width: 11px;
+            height: 11px;
+            pointer-events: none;
+        }
+        .win-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+        .win-btn.close:hover {
+            background: var(--red);
+            color: #fff;
+            box-shadow: 0 0 12px rgba(244, 63, 94, 0.4);
+        }
+        .window-body {
+            flex: 1;
+            overflow: auto;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            color: #d0d6e0;
+        }
+        .window-body iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* ── ブラウザ ── */
+        .browser-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 8px;
+            background: rgba(20, 26, 44, 0.8);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            flex-shrink: 0;
+        }
+        .browser-toolbar .nav-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.04);
+            color: #94a3b8;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            padding: 0;
+        }
+        .browser-toolbar .nav-btn svg {
+            width: 13px;
+            height: 13px;
+        }
+        .browser-toolbar .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        .browser-toolbar .url-bar {
+            flex: 1;
+            padding: 7px 12px;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            font-size: 12px;
+            color: #e2e8f0;
+            outline: none;
+            transition: var(--transition);
+            min-width: 0;
+            letter-spacing: 0.2px;
+            font-family: var(--font-body);
+        }
+        .browser-toolbar .url-bar:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.08);
+        }
+        .browser-content {
+            flex: 1;
+            overflow: auto;
+            padding: 20px 22px;
+            font-size: 13px;
+            color: #d0d6e0;
+            line-height: 1.7;
+        }
+        .browser-content h2 {
+            color: #fff;
+            margin-bottom: 6px;
+            font-size: 18px;
+            font-weight: 700;
+            font-family: var(--font-display);
+        }
+        .browser-content .article-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+            margin: 8px 0;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        .browser-content .article-card:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(0, 212, 255, 0.2);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+        }
+        .browser-content .article-card strong {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 2px;
+            color: #fff;
+        }
+        .browser-content a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        .browser-content a:hover {
+            text-decoration: underline;
+        }
+
+        /* ── ファイルマネージャー ── */
+        .file-sidebar {
+            width: 160px;
+            background: rgba(18, 24, 40, 0.6);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 6px 0;
+            flex-shrink: 0;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .file-sidebar .sidebar-item {
+            padding: 9px 14px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            transition: var(--transition);
+            border-radius: 0 16px 16px 0;
+            margin-right: 6px;
+            border: none;
+            background: transparent;
+            text-align: left;
+            font-family: var(--font-body);
+            font-weight: 500;
+        }
+        .file-sidebar .sidebar-item svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+        .file-sidebar .sidebar-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+        }
+        .file-sidebar .sidebar-item.active {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--accent);
+            font-weight: 600;
+        }
+        .file-main {
+            flex: 1;
+            padding: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-content: flex-start;
+            overflow-y: auto;
+        }
+        .file-item {
+            width: 76px;
+            height: 86px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+            padding: 6px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: #d0d6e0;
+            font-family: var(--font-body);
+            font-size: 10px;
+        }
+        .file-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+        .file-item .fi-icon {
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .file-item .fi-icon svg {
+            width: 28px;
+            height: 28px;
+        }
+        .file-item .fi-name {
+            font-size: 10px;
+            color: #b0b8c4;
+            word-break: break-all;
+            line-height: 1.15;
+            max-width: 68px;
+        }
+        .file-breadcrumb {
+            padding: 7px 12px;
+            font-size: 11px;
+            color: #94a3b8;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .file-breadcrumb span {
+            cursor: pointer;
+            color: var(--accent);
+            transition: var(--transition);
+        }
+        .file-breadcrumb span:hover {
+            color: #fff;
+            text-decoration: underline;
+        }
+
+        /* ── 設定 ── */
+        .settings-sidebar {
+            width: 155px;
+            background: rgba(18, 24, 40, 0.6);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 6px 0;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .settings-sidebar .ss-item {
+            padding: 10px 14px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #94a3b8;
+            transition: var(--transition);
+            border-radius: 0 16px 16px 0;
+            margin-right: 6px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            border: none;
+            background: transparent;
+            text-align: left;
+            font-family: var(--font-body);
+            font-weight: 500;
+        }
+        .settings-sidebar .ss-item svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+        .settings-sidebar .ss-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+        }
+        .settings-sidebar .ss-item.active {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--accent);
+            font-weight: 600;
+        }
+        .settings-main {
+            flex: 1;
+            padding: 18px 20px;
+            overflow-y: auto;
+        }
+        .settings-main h3 {
+            font-size: 16px;
+            margin-bottom: 14px;
+            color: #fff;
+            font-weight: 700;
+            font-family: var(--font-display);
+        }
+        .settings-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            gap: 10px;
+        }
+        .settings-row span {
+            font-size: 13px;
+            color: #d0d6e0;
+        }
+        .settings-row input[type="range"] {
+            width: 120px;
+            accent-color: var(--accent);
+        }
+        .settings-row select {
+            padding: 5px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            font-size: 12px;
+            outline: none;
+            font-family: var(--font-body);
+            color: #e2e8f0;
+        }
+        .settings-row .toggle {
+            width: 38px;
+            height: 20px;
+            border-radius: 10px;
+            background: #555;
+            cursor: pointer;
+            position: relative;
+            transition: var(--transition);
+            border: none;
+            padding: 0;
+            flex-shrink: 0;
+        }
+        .settings-row .toggle.on {
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+        .settings-row .toggle::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            transition: left 0.3s ease;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+        .settings-row .toggle.on::after {
+            left: 20px;
+        }
+        .settings-info-value {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        /* ── ターミナル ── */
+        .terminal-body {
+            background: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Cascadia Code', 'Fira Code', 'Consolas', 'Menlo', monospace;
+            padding: 14px;
+            flex: 1;
+            overflow-y: auto;
+            font-size: 12px;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .terminal-input-line {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 14px;
+            background: #0d1117;
+            border-top: 1px solid #21262d;
+            flex-shrink: 0;
+        }
+        .terminal-prompt {
+            color: #58a6ff;
+            font-weight: bold;
+            font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        .terminal-input {
+            background: transparent;
+            border: none;
+            color: #c9d1d9;
+            font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+            font-size: 12px;
+            outline: none;
+            flex: 1;
+            caret-color: #fff;
+        }
+
+        /* ── メモ帳 ── */
+        .notepad-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 8px;
+            background: rgba(20, 26, 44, 0.7);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            flex-shrink: 0;
+        }
+        .notepad-toolbar .np-btn {
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.03);
+            cursor: pointer;
+            font-size: 11px;
+            font-family: var(--font-body);
+            transition: var(--transition);
+            color: #d0d6e0;
+        }
+        .notepad-toolbar .np-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        .notepad-body {
+            flex: 1;
+            display: flex;
+        }
+        .notepad-body textarea {
+            width: 100%;
+            height: 100%;
+            border: none;
+            resize: none;
+            padding: 14px 16px;
+            font-size: 13px;
+            font-family: var(--font-body);
+            outline: none;
+            line-height: 1.7;
+            color: #d0d6e0;
+            background: transparent;
+        }
+        .notepad-status {
+            padding: 4px 12px;
+            font-size: 10px;
+            color: #94a3b8;
+            background: rgba(18, 24, 40, 0.4);
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            flex-shrink: 0;
+            display: flex;
+            gap: 16px;
+        }
+
+        /* ── 電卓 ── */
+        .calc-body {
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            gap: 7px;
+            flex: 1;
+            background: rgba(18, 24, 40, 0.3);
+        }
+        .calc-display {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            text-align: right;
+            font-size: 26px;
+            font-weight: 600;
+            color: #fff;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            letter-spacing: 0.8px;
+            overflow: hidden;
+            font-family: var(--font-display);
+        }
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            flex: 1;
+        }
+        .calc-btn {
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 15px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.04);
+            color: #e2e8f0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-display);
+        }
+        .calc-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+        .calc-btn:active {
+            transform: scale(0.92);
+        }
+        .calc-btn.op {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--accent);
+            border-color: rgba(0, 212, 255, 0.2);
+        }
+        .calc-btn.op:hover {
+            background: rgba(0, 212, 255, 0.2);
+        }
+        .calc-btn.eq {
+            background: var(--accent);
+            color: #000;
+            font-weight: 700;
+            border-color: var(--accent);
+        }
+        .calc-btn.eq:hover {
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+        .calc-btn.ac {
+            background: rgba(244, 63, 94, 0.15);
+            color: var(--red);
+            font-weight: 600;
+            border-color: rgba(244, 63, 94, 0.2);
+        }
+        .calc-btn.ac:hover {
+            background: rgba(244, 63, 94, 0.25);
+        }
+
+        /* ── 通知 ── */
+        .notification-toast {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 9999;
+            background: rgba(15, 23, 42, 0.94);
+            color: #fff;
+            padding: 11px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+            animation: slideIn 0.32s cubic-bezier(0.23, 1, 0.32, 1);
+            pointer-events: auto;
+            max-width: 320px;
+            letter-spacing: 0.2px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px);
+            font-weight: 500;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* ── スクロールバー ── */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+
+        @media (max-width: 600px) {
+            .window {
+                min-width: 240px;
+                min-height: 140px;
+                border-radius: var(--radius-sm);
+            }
+            #launcher-panel {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 6px;
+                padding: 14px 10px;
+            }
+            .file-sidebar,
+            .settings-sidebar {
+                width: 100px;
+            }
+            .shelf-app {
+                width: 30px;
+                height: 30px;
+            }
+            .shelf-app svg {
+                width: 14px;
+                height: 14px;
+            }
+            #shelf {
+                gap: 0;
+                padding: 0 4px;
+            }
+            .tray-clock {
+                font-size: 10px;
+                padding: 4px 6px;
+            }
+            .desktop-icon .icon-circle {
+                width: 34px;
+                height: 34px;
+            }
+            .desktop-icon .icon-circle svg {
+                width: 16px;
+                height: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SVGスプライト -->
+    <svg style="display:none;" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+            <g id="icon-user"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></g>
+            <g id="icon-browser"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="12" cy="12" rx="5" ry="10" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="2" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="1.5"/><line x1="12" y1="2" x2="12" y2="22" stroke="currentColor" stroke-width="1.5"/></g>
+            <g id="icon-folder"><path d="M3 6h7l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H3a2 2 0 01-2-2V6z" fill="#f9ab00" stroke="#e08b00" stroke-width="1"/></g>
+            <g id="icon-file"><rect x="4" y="2" width="14" height="18" rx="2" fill="#e8eaed" stroke="#c0c4c8" stroke-width="1.2"/><line x1="7" y1="7" x2="17" y2="7" stroke="#888" stroke-width="1.2" stroke-linecap="round"/></g>
+            <g id="icon-image-file"><rect x="4" y="2" width="14" height="18" rx="2" fill="#e8f5e9" stroke="#a5d6a7" stroke-width="1.2"/><circle cx="9" cy="8" r="2" fill="#4caf50"/></g>
+            <g id="icon-music-file"><rect x="4" y="2" width="14" height="18" rx="2" fill="#f3e5f5" stroke="#ce93d8" stroke-width="1.2"/><circle cx="10" cy="14" r="3" fill="none" stroke="#9c27b0" stroke-width="1.5"/></g>
+            <g id="icon-settings"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2l1.5 4.5L18 5l-2 4 3.5 2-3.5 2 2 4-4.5-1.5L12 20l-1.5-4.5L6 17l2-4-3.5-2 3.5-2-2-4 4.5 1.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>
+            <g id="icon-terminal"><rect x="3" y="3" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="7,9 10,12 7,15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="15" x2="16" y2="15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></g>
+            <g id="icon-notepad"><rect x="4" y="2" width="16" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="7" y1="6" x2="17" y2="6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="7" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></g>
+            <g id="icon-calculator"><rect x="3" y="2" width="18" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="6" y="5" width="12" height="3" rx="1" fill="currentColor" opacity="0.4"/></g>
+            <g id="icon-launcher"><rect x="3" y="3" width="7" height="7" rx="2" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="2" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="2" fill="currentColor"/><rect x="14" y="14" width="7" height="7" rx="2" fill="currentColor"/></g>
+            <g id="icon-power"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="5" x2="12" y2="12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></g>
+            <g id="icon-wifi"><path d="M2 8a15 15 0 0120 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M6 12a9 9 0 0112 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10 16a3 3 0 014 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="19" r="1.8" fill="currentColor"/></g>
+            <g id="icon-battery"><rect x="2" y="5" width="18" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="21" y="8.5" width="2.5" height="6" rx="1.2" fill="currentColor"/><rect x="4" y="7" width="10" height="9" rx="1.5" fill="#10b981"/></g>
+            <g id="icon-battery-mid"><rect x="2" y="5" width="18" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="21" y="8.5" width="2.5" height="6" rx="1.2" fill="currentColor"/><rect x="4" y="7" width="10" height="9" rx="1.5" fill="#f59e0b"/></g>
+            <g id="icon-battery-low"><rect x="2" y="5" width="18" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="21" y="8.5" width="2.5" height="6" rx="1.2" fill="currentColor"/><rect x="4" y="7" width="5" height="9" rx="1.5" fill="#f43f5e"/></g>
+            <g id="icon-minimize"><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></g>
+            <g id="icon-maximize"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.5"/></g>
+            <g id="icon-restore"><rect x="5" y="2" width="14" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="2" y="6" width="14" height="14" rx="1.5" fill="#1a1f2e" stroke="currentColor" stroke-width="2.5"/></g>
+            <g id="icon-close"><line x1="5" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><line x1="19" y1="5" x2="5" y2="19" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></g>
+            <g id="icon-arrow-left"><polyline points="15,3 6,12 15,21" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <g id="icon-arrow-right"><polyline points="9,3 18,12 9,21" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <g id="icon-refresh"><path d="M18 10a7 7 0 00-12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M6 14a7 7 0 0012 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><polyline points="18,4 18,10 12,10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <g id="icon-download"><line x1="12" y1="3" x2="12" y2="16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><polyline points="7,11 12,16 17,11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="4" y1="20" x2="20" y2="20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></g>
+            <g id="icon-display"><rect x="2" y="3" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="8" y1="18" x2="16" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></g>
+            <g id="icon-speaker"><rect x="3" y="7" width="6" height="10" rx="1" fill="currentColor"/><path d="M9 7l6-4v18l-6-4" fill="currentColor"/></g>
+            <g id="icon-network"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+            <g id="icon-shield"><path d="M12 2L3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></g>
+            <g id="icon-info"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="7" x2="12" y2="7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><line x1="12" y1="10" x2="12" y2="17" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></g>
+            <g id="icon-home"><path d="M4 10l8-7 8 7v10a2 2 0 01-2 2H6a2 2 0 01-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></g>
+            <g id="icon-documents"><rect x="2" y="3" width="13" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="5" width="13" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></g>
+            <g id="icon-images"><rect x="2" y="3" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="8" r="2.5" fill="currentColor" opacity="0.5"/></g>
+            <g id="icon-music-folder"><rect x="2" y="3" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="14" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></g>
+            <g id="icon-chevron-left"><polyline points="15,3 6,12 15,21" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <g id="icon-chevron-right"><polyline points="9,3 18,12 9,21" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+        </defs>
+    </svg>
+
+    <!-- 背景メッシュ -->
+    <div class="mesh-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <!-- ログイン画面 -->
+    <div id="login-screen">
+        <div class="login-card">
+            <div class="login-avatar"><svg viewBox="0 0 24 24"><use href="#icon-user"/></svg></div>
+            <div class="login-title">MIN-tube OS</div>
+            <div class="login-subtitle">WELCOME BACK</div>
+            <div class="login-input-group">
+                <label>PASSWORD</label>
+                <input type="password" id="login-password" placeholder="パスワードを入力" autocomplete="off">
+            </div>
+            <div class="login-error" id="login-error"></div>
+            <button class="login-btn" id="login-btn">SIGN IN</button>
+            <div class="login-hint">任意のパスワードでログインできます</div>
+        </div>
+    </div>
+
+    <!-- デスクトップ -->
+    <div id="desktop">
+        <div class="desktop-icons">
+            <div class="desktop-icon" ondblclick="openApp('browser')" title="ブラウザ">
+                <div class="icon-circle" style="background:linear-gradient(135deg,#1a3a5c,#0d2240);"><svg viewBox="0 0 24 24"><use href="#icon-browser"/></svg></div><span>Browser</span></div>
+            <div class="desktop-icon" ondblclick="openApp('files')" title="ファイル">
+                <div class="icon-circle" style="background:linear-gradient(135deg,#2d2d3a,#1a1a24);"><svg viewBox="0 0 24 24"><use href="#icon-folder"/></svg></div><span>Files</span></div>
+            <div class="desktop-icon" ondblclick="openApp('settings')" title="設定">
+                <div class="icon-circle" style="background:linear-gradient(135deg,#2a2a35,#1a1a24);"><svg viewBox="0 0 24 24"><use href="#icon-settings"/></svg></div><span>Settings</span></div>
+            <div class="desktop-icon" ondblclick="openApp('notepad')" title="メモ帳">
+                <div class="icon-circle" style="background:linear-gradient(135deg,#3d2a1a,#241a0d);"><svg viewBox="0 0 24 24"><use href="#icon-notepad"/></svg></div><span>Notes</span></div>
+        </div>
+    </div>
+
+    <!-- シェルフ -->
+    <div id="shelf">
+        <div class="shelf-left">
+            <button class="shelf-app" id="launcher-btn" title="ランチャー" onclick="toggleLauncher()"><svg viewBox="0 0 24 24"><use href="#icon-launcher"/></svg></button>
+        </div>
+        <div class="shelf-center" id="shelf-apps">
+            <button class="shelf-app" data-app="browser" onclick="handleShelfClick('browser')"><svg viewBox="0 0 24 24"><use href="#icon-browser"/></svg></button>
+            <button class="shelf-app" data-app="files" onclick="handleShelfClick('files')"><svg viewBox="0 0 24 24"><use href="#icon-folder"/></svg></button>
+            <button class="shelf-app" data-app="settings" onclick="handleShelfClick('settings')"><svg viewBox="0 0 24 24"><use href="#icon-settings"/></svg></button>
+            <button class="shelf-app" data-app="terminal" onclick="handleShelfClick('terminal')"><svg viewBox="0 0 24 24"><use href="#icon-terminal"/></svg></button>
+            <button class="shelf-app" data-app="notepad" onclick="handleShelfClick('notepad')"><svg viewBox="0 0 24 24"><use href="#icon-notepad"/></svg></button>
+            <button class="shelf-app" data-app="calculator" onclick="handleShelfClick('calculator')"><svg viewBox="0 0 24 24"><use href="#icon-calculator"/></svg></button>
+        </div>
+        <div class="shelf-right">
+            <button class="tray-item" title="Wi-Fi" id="tray-wifi"><svg viewBox="0 0 24 24"><use href="#icon-wifi"/></svg></button>
+            <button class="tray-item" title="バッテリー" id="tray-battery"><svg viewBox="0 0 24 24"><use href="#icon-battery"/></svg></button>
+            <span class="tray-clock" id="tray-clock" title="クリックでカレンダー">
+                <span id="tray-time">--:--</span>
+                <span class="date-part" id="tray-date">--/--</span>
+            </span>
+            <button class="tray-logout" title="ログアウト" onclick="logout()"><svg viewBox="0 0 24 24"><use href="#icon-power"/></svg></button>
+        </div>
+    </div>
+
+    <!-- カレンダーポップアップ -->
+    <div id="calendar-popup">
+        <div class="cal-header">
+            <button id="cal-prev"><svg width="14" height="14" viewBox="0 0 24 24"><use href="#icon-chevron-left"/></svg></button>
+            <span id="cal-month-year"></span>
+            <button id="cal-next"><svg width="14" height="14" viewBox="0 0 24 24"><use href="#icon-chevron-right"/></svg></button>
+        </div>
+        <div class="cal-weekdays"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+        <div class="cal-days" id="cal-days"></div>
+    </div>
+
+    <!-- ランチャー -->
+    <div id="launcher-overlay" onclick="closeLauncher(event)">
+        <div id="launcher-panel" onclick="event.stopPropagation()">
+            <button class="launcher-item" onclick="openApp('browser');closeLauncherDirect();"><div class="l-icon" style="background:linear-gradient(135deg,#1a3a5c,#0d2240);"><svg viewBox="0 0 24 24"><use href="#icon-browser"/></svg></div><span>Browser</span></button>
+            <button class="launcher-item" onclick="openApp('files');closeLauncherDirect();"><div class="l-icon" style="background:linear-gradient(135deg,#2d2d3a,#1a1a24);"><svg viewBox="0 0 24 24"><use href="#icon-folder"/></svg></div><span>Files</span></button>
+            <button class="launcher-item" onclick="openApp('settings');closeLauncherDirect();"><div class="l-icon" style="background:linear-gradient(135deg,#2a2a35,#1a1a24);"><svg viewBox="0 0 24 24"><use href="#icon-settings"/></svg></div><span>Settings</span></button>
+            <button class="launcher-item" onclick="openApp('terminal');closeLauncherDirect();"><div class="l-icon" style="background:#1a1f2e;"><svg viewBox="0 0 24 24"><use href="#icon-terminal"/></svg></div><span>Terminal</span></button>
+            <button class="launcher-item" onclick="openApp('notepad');closeLauncherDirect();"><div class="l-icon" style="background:linear-gradient(135deg,#3d2a1a,#241a0d);"><svg viewBox="0 0 24 24"><use href="#icon-notepad"/></svg></div><span>Notes</span></button>
+            <button class="launcher-item" onclick="openApp('calculator');closeLauncherDirect();"><div class="l-icon" style="background:linear-gradient(135deg,#1a3d2a,#0d2418);"><svg viewBox="0 0 24 24"><use href="#icon-calculator"/></svg></div><span>Calc</span></button>
+        </div>
+    </div>
+
+    <!-- ウィンドウコンテナ -->
+    <div id="windows-container" style="position:fixed;inset:0;bottom:var(--shelf-height);pointer-events:none;z-index:100;"></div>
+
+    <!-- 通知コンテナ -->
+    <div id="notifications" style="position:fixed;top:14px;right:14px;z-index:9999;display:flex;flex-direction:column;gap:7px;pointer-events:none;"></div>
+
+    <script>
+        (function() {
+            let isLoggedIn = false;
+            let zIndexCounter = 300;
+            const openWindows = {};
+            let activeWindowId = null;
+            let launcherOpen = false;
+            let calendarOpen = false;
+            let calYear, calMonth;
+            const todayDate = new Date();
+            const todayDay = todayDate.getDate();
+            const todayMonth = todayDate.getMonth();
+            const todayYear = todayDate.getFullYear();
+
+            const loginScreen = document.getElementById('login-screen');
+            const loginPassword = document.getElementById('login-password');
+            const loginError = document.getElementById('login-error');
+            const loginBtn = document.getElementById('login-btn');
+            const trayClock = document.getElementById('tray-clock');
+            const trayTime = document.getElementById('tray-time');
+            const trayDate = document.getElementById('tray-date');
+            const calPopup = document.getElementById('calendar-popup');
+            const calDays = document.getElementById('cal-days');
+            const calMonthYear = document.getElementById('cal-month-year');
+            const launcherOverlay = document.getElementById('launcher-overlay');
+            const windowsContainer = document.getElementById('windows-container');
+            const shelfAppsContainer = document.getElementById('shelf-apps');
+            const notificationsContainer = document.getElementById('notifications');
+            const trayWifi = document.getElementById('tray-wifi');
+            const trayBattery = document.getElementById('tray-battery');
+
+            function svgIcon(id, size = 24) { return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><use href="#${id}"/></svg>`; }
+
+            // ── 時計・カレンダー ──
+            function updateClock() {
+                const now = new Date();
+                trayTime.textContent = now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+                trayDate.textContent = now.toLocaleDateString('ja-JP', { month: '2-digit', day: '2-digit' }).replace(/\//g,
+                    '/');
+                if (calendarOpen) {
+                    calMonth = now.getMonth();
+                    calYear = now.getFullYear();
+                    renderCalendar();
+                }
+            }
+
+            function renderCalendar() {
+                calMonthYear.textContent = calYear + '年 ' + (calMonth + 1) + '月';
+                const firstDay = new Date(calYear, calMonth, 1).getDay();
+                const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+                const prevDaysInMonth = new Date(calYear, calMonth, 0).getDate();
+                let html = '';
+                for (let i = firstDay - 1; i >= 0; i--) {
+                    html +=
+                        `<span class="other-month" style="cursor:pointer;" onclick="navigateCalDay(${prevDaysInMonth-i},-1)">${prevDaysInMonth-i}</span>`;
+                }
+                for (let d = 1; d <= daysInMonth; d++) {
+                    let cls = '';
+                    if (d === todayDay && calMonth === todayMonth && calYear === todayYear) cls = ' today';
+                    html +=
+                        `<span class="${cls}"${cls?'':' style="cursor:pointer;"'} onclick="selectCalDay(${d})">${d}</span>`;
+                }
+                const remaining = 7 - ((firstDay + daysInMonth) % 7);
+                if (remaining < 7) {
+                    for (let d = 1; d <= remaining; d++) {
+                        html +=
+                            `<span class="other-month" style="cursor:pointer;" onclick="navigateCalDay(${d},1)">${d}</span>`;
+                    }
+                }
+                calDays.innerHTML = html;
+            }
+
+            function positionCalendar() {
+                const clockRect = trayClock.getBoundingClientRect();
+                const popupW = 260;
+                const popupH = 310;
+                let left = clockRect.right - popupW;
+                if (left < 8) left = 8;
+                let top = clockRect.top - popupH - 10;
+                if (top < 8) top = clockRect.bottom + 10;
+                calPopup.style.left = left + 'px';
+                calPopup.style.top = top + 'px';
+            }
+
+            function toggleCalendar(e) {
+                e.stopPropagation();
+                if (calendarOpen) { closeCalendar(); return; }
+                const now = new Date();
+                calMonth = now.getMonth();
+                calYear = now.getFullYear();
+                renderCalendar();
+                positionCalendar();
+                calPopup.classList.add('show');
+                calendarOpen = true;
+            }
+
+            function closeCalendar() {
+                calPopup.classList.remove('show');
+                calendarOpen = false;
+            }
+
+            function selectCalDay(d) {
+                showNotification(calYear + '年' + (calMonth + 1) + '月' + d + '日');
+                closeCalendar();
+            }
+
+            function navigateCalDay(d, offset) {
+                calMonth += offset;
+                if (calMonth < 0) { calMonth = 11;
+                    calYear--; }
+                if (calMonth > 11) { calMonth = 0;
+                    calYear++; }
+                renderCalendar();
+                positionCalendar();
+            }
+            window.navigateCalDay = navigateCalDay;
+            window.selectCalDay = selectCalDay;
+
+            trayClock.addEventListener('click', toggleCalendar);
+            document.addEventListener('click', (e) => {
+                if (calendarOpen && !calPopup.contains(e.target) && e.target !== trayClock && !trayClock.contains(
+                        e.target)) {
+                    closeCalendar();
+                }
+            });
+            document.getElementById('cal-prev').addEventListener('click', (e) => { e.stopPropagation();
+                calMonth--; if (calMonth < 0) { calMonth = 11;
+                    calYear--; } renderCalendar();
+                positionCalendar(); });
+            document.getElementById('cal-next').addEventListener('click', (e) => { e.stopPropagation();
+                calMonth++; if (calMonth > 11) { calMonth = 0;
+                    calYear++; } renderCalendar();
+                positionCalendar(); });
+
+            // ── バッテリー（Battery API + フォールバック） ──
+            let batteryLevel = 0.82;
+            let batteryCharging = false;
+
+            function updateBatteryIcon() {
+                let iconId = 'icon-battery';
+                if (batteryLevel < 0.2) iconId = 'icon-battery-low';
+                else if (batteryLevel < 0.5) iconId = 'icon-battery-mid';
+                trayBattery.innerHTML = svgIcon(iconId, 16);
+                trayBattery.title = 'バッテリー: ' + Math.round(batteryLevel * 100) + '%' + (batteryCharging ? ' (充電中)' :
+                    '');
+            }
+
+            async function initBattery() {
+                try {
+                    if ('getBattery' in navigator) {
+                        const battery = await navigator.getBattery();
+                        batteryLevel = battery.level;
+                        batteryCharging = battery.charging;
+                        updateBatteryIcon();
+                        battery.addEventListener('levelchange', () => { batteryLevel = battery.level;
+                            updateBatteryIcon(); });
+                        battery.addEventListener('chargingchange', () => { batteryCharging = battery.charging;
+                            updateBatteryIcon(); });
+                    } else { updateBatteryIcon(); }
+                } catch (e) { updateBatteryIcon(); }
+                setInterval(() => {
+                    if (!('getBattery' in navigator)) {
+                        batteryLevel += (Math.random() - 0.5) * 0.03;
+                        batteryLevel = Math.max(0.05, Math.min(1, batteryLevel));
+                        updateBatteryIcon();
+                    }
+                }, 60000);
+            }
+
+            // ── Wi-Fi 表示 ──
+            function updateWifiIcon() {
+                let opacity = 1;
+                if ('connection' in navigator && navigator.connection) {
+                    const conn = navigator.connection;
+                    if (conn.downlink !== undefined && conn.downlink < 0.5) opacity = 0.4;
+                }
+                trayWifi.style.opacity = opacity;
+                trayWifi.title = 'Wi-Fi: 接続済み';
+            }
+            updateWifiIcon();
+            if ('connection' in navigator && navigator.connection) {
+                navigator.connection.addEventListener('change', updateWifiIcon);
+            }
+
+            setInterval(updateClock, 1000);
+            updateClock();
+            initBattery();
+            updateWifiIcon();
+
+            // ── 通知 ──
+            function showNotification(message, duration = 2500) {
+                const toast = document.createElement('div');
+                toast.className = 'notification-toast';
+                toast.textContent = message;
+                notificationsContainer.appendChild(toast);
+                setTimeout(() => { toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(50px)';
+                    toast.style.transition = 'all 0.32s ease';
+                    setTimeout(() => toast.remove(), 350); }, duration);
+            }
+
+            // ── ログイン ──
+            function handleLogin() {
+                const pw = loginPassword.value.trim();
+                if (pw.length >= 1) { loginScreen.classList.add('hidden');
+                    isLoggedIn = true;
+                    loginError.textContent = '';
+                    loginPassword.value = '';
+                    showNotification('MIN-tube OS へようこそ！'); } else { loginError.textContent =
+                    'パスワードを入力してください';
+                    loginPassword.focus(); }
+            }
+            loginBtn.addEventListener('click', handleLogin);
+            loginPassword.addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+
+            function logout() {
+                Object.keys(openWindows).forEach(id => closeWindowDirect(id));
+                isLoggedIn = false;
+                activeWindowId = null;
+                loginScreen.classList.remove('hidden');
+                updateShelfIndicators();
+                showNotification('ログアウトしました');
+            }
+            window.logout = logout;
+
+            // ── ランチャー ──
+            function toggleLauncher() { if (launcherOpen) closeLauncherDirect();
+                else { launcherOverlay.classList.add('show');
+                    launcherOpen = true; } }
+
+            function closeLauncherDirect() { launcherOverlay.classList.remove('show');
+                launcherOpen = false; }
+
+            function closeLauncher(event) { if (event.target === launcherOverlay) closeLauncherDirect(); }
+            window.toggleLauncher = toggleLauncher;
+            window.closeLauncher = closeLauncher;
+            window.closeLauncherDirect = closeLauncherDirect;
+
+            // ── ウィンドウ管理 ──
+            function createWindowElement(appId, title, iconSvgId, width, height) {
+                const existing = openWindows[appId];
+                if (existing) { if (existing.minimized) restoreWindow(appId);
+                    focusWindow(appId); return existing.element; }
+                const win = document.createElement('div');
+                win.className = 'window focused';
+                win.dataset.app = appId;
+                win.style.width = width + 'px';
+                win.style.height = height + 'px';
+                const offset = Object.keys(openWindows).length * 30;
+                const left = 50 + offset;
+                const top = 30 + offset;
+                win.style.left = Math.min(left, Math.max(0, window.innerWidth - width - 20)) + 'px';
+                win.style.top = Math.min(top, Math.max(0, window.innerHeight - height - 80)) + 'px';
+                win.style.zIndex = ++zIndexCounter;
+                win.style.pointerEvents = 'auto';
+                const header = document.createElement('div');
+                header.className = 'window-header';
+                header.innerHTML =
+                    `<span class="win-icon">${svgIcon(iconSvgId,14)}</span><span class="win-title">${title}</span><div class="win-controls"><button class="win-btn minimize" title="最小化">${svgIcon('icon-minimize',10)}</button><button class="win-btn maximize" title="最大化">${svgIcon('icon-maximize',10)}</button><button class="win-btn close" title="閉じる">${svgIcon('icon-close',10)}</button></div>`;
+                win.appendChild(header);
+                const body = document.createElement('div');
+                body.className = 'window-body';
+                body.id = 'body-' + appId;
+                win.appendChild(body);
+                windowsContainer.appendChild(win);
+                header.querySelector('.close').addEventListener('click', e => { e.stopPropagation();
+                    closeWindowDirect(appId); });
+                header.querySelector('.minimize').addEventListener('click', e => { e.stopPropagation();
+                    minimizeWindow(appId); });
+                header.querySelector('.maximize').addEventListener('click', e => { e.stopPropagation();
+                    toggleMaximize(appId); });
+                header.addEventListener('mousedown', e => {
+                    if (e.target.closest('.win-controls')) return;
+                    if (win.classList.contains('maximized')) return;
+                    const rect = win.getBoundingClientRect();
+                    const ox = e.clientX - rect.left,
+                        oy = e.clientY - rect.top;
+                    win.style.transition = 'none';
+
+                    function mm(ev) {
+                        win.style.left = Math.max(0, Math.min(ev.clientX - ox, window.innerWidth - win.offsetWidth)) +
+                            'px';
+                        win.style.top = Math.max(0, Math.min(ev.clientY - oy, window.innerHeight - 56 - win
+                            .offsetHeight)) + 'px';
+                    }
+
+                    function mu() { document.removeEventListener('mousemove', mm);
+                        document.removeEventListener('mouseup', mu);
+                        win.style.transition = ''; }
+                    document.addEventListener('mousemove', mm);
+                    document.addEventListener('mouseup', mu);
+                });
+                win.addEventListener('mousedown', () => focusWindow(appId));
+                openWindows[appId] = { id: appId, element: win, minimized: false, maximized: false, title,
+                    iconSvgId, width, height, left: parseInt(win.style.left), top: parseInt(win.style.top) };
+                activeWindowId = appId;
+                updateShelfIndicators();
+                return win;
+            }
+
+            function focusWindow(appId) {
+                const wd = openWindows[appId];
+                if (!wd || wd.minimized) return;
+                Object.values(openWindows).forEach(w => { if (w.element) w.element.classList.remove('focused'); });
+                wd.element.classList.add('focused');
+                wd.element.style.zIndex = ++zIndexCounter;
+                activeWindowId = appId;
+                updateShelfIndicators();
+            }
+
+            function minimizeWindow(appId) {
+                const wd = openWindows[appId];
+                if (!wd || wd.minimized) return;
+                wd.minimized = true;
+                wd.element.classList.add('minimized');
+                if (activeWindowId === appId) { activeWindowId = null;
+                    const others = Object.keys(openWindows).filter(id => id !== appId && !openWindows[id].minimized); if (
+                        others.length > 0) focusWindow(others[others.length - 1]); }
+                updateShelfIndicators();
+            }
+
+            function restoreWindow(appId) {
+                const wd = openWindows[appId];
+                if (!wd || !wd.minimized) return;
+                wd.minimized = false;
+                wd.element.classList.remove('minimized');
+                focusWindow(appId);
+                updateShelfIndicators();
+            }
+
+            function toggleMaximize(appId) {
+                const wd = openWindows[appId];
+                if (!wd || wd.minimized) return;
+                const maxBtn = wd.element.querySelector('.maximize');
+                if (wd.maximized) { wd.maximized = false;
+                    wd.element.classList.remove('maximized');
+                    wd.element.style.left = wd.left + 'px';
+                    wd.element.style.top = wd.top + 'px';
+                    wd.element.style.width = wd.width + 'px';
+                    wd.element.style.height = wd.height + 'px'; if (maxBtn) maxBtn.innerHTML = svgIcon('icon-maximize',
+                        10); } else { wd.maximized = true;
+                    wd.left = parseInt(wd.element.style.left) || wd.left;
+                    wd.top = parseInt(wd.element.style.top) || wd.top;
+                    wd.element.classList.add('maximized'); if (maxBtn) maxBtn.innerHTML = svgIcon('icon-restore', 10); }
+                updateShelfIndicators();
+            }
+
+            function closeWindowDirect(appId) {
+                const wd = openWindows[appId];
+                if (!wd) return;
+                if (wd.element && wd.element.parentNode) { wd.element.style.opacity = '0';
+                    wd.element.style.transform = 'scale(0.8)';
+                    wd.element.style.transition = 'all 0.18s ease';
+                    setTimeout(() => { if (wd.element.parentNode) wd.element.remove(); }, 180); }
+                delete openWindows[appId];
+                if (activeWindowId === appId) { activeWindowId = null;
+                    const rem = Object.keys(openWindows).filter(id => !openWindows[id].minimized); if (rem.length > 0)
+                        focusWindow(rem[rem.length - 1]); }
+                updateShelfIndicators();
+            }
+
+            function updateShelfIndicators() {
+                shelfAppsContainer.querySelectorAll('.shelf-app[data-app]').forEach(btn => {
+                    const aid = btn.dataset.app;
+                    btn.classList.remove('active', 'running');
+                    if (openWindows[aid]) { if (openWindows[aid].minimized) btn.classList.add('running'); else if (
+                            aid === activeWindowId) btn.classList.add('active');
+                        else btn.classList.add('running'); }
+                });
+            }
+
+            function handleShelfClick(appId) { if (!isLoggedIn) return;
+                const wd = openWindows[appId]; if (!wd) openApp(appId); else if (wd.minimized) restoreWindow(appId); else if (
+                    appId === activeWindowId && !wd.minimized) minimizeWindow(appId);
+                else focusWindow(appId); }
+            window.handleShelfClick = handleShelfClick;
+
+            function openApp(appId) { if (!isLoggedIn) { showNotification('先にログインしてください'); return; } switch (
+                    appId) { case 'browser':
+                    openBrowser(); break; case 'files':
+                    openFiles(); break; case 'settings':
+                    openSettings(); break; case 'terminal':
+                    openTerminal(); break; case 'notepad':
+                    openNotepad(); break; case 'calculator':
+                    openCalculator(); break; } updateShelfIndicators(); }
+            window.openApp = openApp;
+
+            // ── ブラウザ ──
+            let browserHistory = ['home'],
+                browserHistoryIndex = 0;
+
+            function getBrowserPage(pageId) {
+                const pages = {
+                    'home': { title: 'Home - MIN-tube Browser', content: `<h2>MIN-tube OS Browser</h2><p style="color:#94a3b8;">内蔵ブラウザへようこそ。</p><div class="article-card" onclick="navigateBrowser('news')"><strong>Latest News</strong><p style="color:#94a3b8;">MIN-tube OS の最新情報。</p></div><div class="article-card" onclick="navigateBrowser('docs')"><strong>Documentation</strong><p style="color:#94a3b8;">使い方とヒント。</p></div><div class="article-card" onclick="navigateBrowser('about')"><strong>About</strong><p style="color:#94a3b8;">バージョン情報。</p></div>` },
+                    'news': { title: 'News - MIN-tube Browser',
+                        content: `<h2>Latest News</h2><div class="article-card"><strong>2026.05.23</strong><p style="color:#94a3b8;">MIN-tube OS v2.0 — 完全刷新UI、システムトレイ実装。</p></div><p><a href="#" onclick="navigateBrowser(\'home\');return false;">← Home</a></p>` },
+                    'docs': { title: 'Docs - MIN-tube Browser',
+                        content: `<h2>Documentation</h2><div class="article-card"><strong>Window</strong><p style="color:#94a3b8;">ドラッグ移動、最小化・最大化・閉じる。</p></div><p><a href="#" onclick="navigateBrowser(\'home\');return false;">← Home</a></p>` },
+                    'about': { title: 'About - MIN-tube Browser',
+                        content: `<h2>About</h2><p style="color:#94a3b8;">MIN-tube OS v2.0</p><p style="color:#94a3b8;">Build: 2026.05.23</p><p><a href="#" onclick="navigateBrowser(\'home\');return false;">← Home</a></p>` }
+                };
+                return pages[pageId] || pages['home'];
+            }
+
+            function navigateBrowser(pageId) {
+                if (browserHistoryIndex < browserHistory.length - 1) browserHistory = browserHistory.slice(0,
+                    browserHistoryIndex + 1);
+                browserHistory.push(pageId);
+                browserHistoryIndex = browserHistory.length - 1;
+                updateBrowserContent(pageId);
+            }
+
+            function updateBrowserContent(pageId) {
+                const wd = openWindows['browser'];
+                if (!wd) return;
+                const page = getBrowserPage(pageId);
+                const content = wd.element.querySelector('.browser-content');
+                const urlBar = wd.element.querySelector('.url-bar');
+                const titleEl = wd.element.querySelector('.win-title');
+                if (content) content.innerHTML = page.content;
+                if (urlBar) urlBar.value = 'https://min-tube-os.local/' + (pageId === 'home' ? '' : pageId);
+                if (titleEl) titleEl.textContent = page.title;
+                wd.title = page.title;
+            }
+            window.navigateBrowser = navigateBrowser;
+
+            function openBrowser() {
+                const wd = openWindows['browser'];
+                if (wd && !wd.minimized) { focusWindow('browser'); return; }
+                if (wd && wd.minimized) { restoreWindow('browser'); return; }
+                const win = createWindowElement('browser', 'Home - MIN-tube Browser', 'icon-browser', 760, 500);
+                const body = win.querySelector('.window-body');
+                if (body.querySelector('.browser-toolbar')) return;
+                body.style.display = 'flex';
+                body.style.flexDirection = 'column';
+                const toolbar = document.createElement('div');
+                toolbar.className = 'browser-toolbar';
+                toolbar.innerHTML =
+                    `<button class="nav-btn" id="browser-back">${svgIcon('icon-arrow-left',13)}</button><button class="nav-btn" id="browser-forward">${svgIcon('icon-arrow-right',13)}</button><button class="nav-btn" id="browser-refresh">${svgIcon('icon-refresh',13)}</button><input class="url-bar" value="https://min-tube-os.local/" readonly>`;
+                body.appendChild(toolbar);
+                const content = document.createElement('div');
+                content.className = 'browser-content';
+                body.appendChild(content);
+                browserHistory = ['home'];
+                browserHistoryIndex = 0;
+                updateBrowserContent('home');
+                toolbar.querySelector('#browser-back').addEventListener('click', () => { if (browserHistoryIndex > 0) {
+                        browserHistoryIndex--;
+                        updateBrowserContent(browserHistory[browserHistoryIndex]); } });
+                toolbar.querySelector('#browser-forward').addEventListener('click', () => { if (browserHistoryIndex <
+                        browserHistory.length - 1) { browserHistoryIndex++;
+                        updateBrowserContent(browserHistory[browserHistoryIndex]); } });
+                toolbar.querySelector('#browser-refresh').addEventListener('click', () => { updateBrowserContent(
+                        browserHistory[browserHistoryIndex]);
+                    showNotification('ページを更新しました'); });
+                toolbar.querySelector('.url-bar').addEventListener('keydown', e => { if (e.key === 'Enter') { const v = e
+                            .target.value.toLowerCase(); if (v.includes('news')) navigateBrowser('news');
+                        else if (v.includes('docs')) navigateBrowser('docs');
+                        else if (v.includes('about')) navigateBrowser('about');
+                        else navigateBrowser('home'); } });
+            }
+
+            // ── ファイルマネージャー ──
+            let fileCurrentPath = ['ホーム'];
+
+            function getFilesForPath(path) {
+                const m = {
+                    'ホーム': [{ icon: 'icon-folder', name: 'Documents', isDir: !0, path: 'Documents' }, { icon: 'icon-folder',
+                        name: 'Images', isDir: !0, path: 'Images' }, { icon: 'icon-folder', name: 'Music', isDir: !0,
+                        path: 'Music' }, { icon: 'icon-file', name: 'readme.txt', isDir: !1 }],
+                    'Documents': [{ icon: 'icon-file', name: 'report.txt', isDir: !1 }, { icon: 'icon-file',
+                        name: 'data.xlsx', isDir: !1 }],
+                    'Images': [{ icon: 'icon-image-file', name: 'screenshot.png', isDir: !1 }, { icon: 'icon-image-file',
+                        name: 'wallpaper.jpg', isDir: !1 }],
+                    'Music': [{ icon: 'icon-music-file', name: 'bgm.mp3', isDir: !1 }]
+                };
+                return m[path] || [];
+            }
+
+            function updateFileView(winEl) {
+                const main = winEl.querySelector('.file-main');
+                const breadcrumb = winEl.querySelector('.file-breadcrumb');
+                if (!main || !breadcrumb) return;
+                const cur = fileCurrentPath[fileCurrentPath.length - 1];
+                const files = getFilesForPath(cur);
+                breadcrumb.innerHTML = fileCurrentPath.map((p, i) => i === fileCurrentPath.length - 1 ?
+                    `<span style="color:#fff;cursor:default;">${p}</span>` :
+                    `<span onclick="navigateFileTo(${i},'files')">${p}</span>`).join(
+                    ' <span style="color:#555;">›</span> ');
+                main.innerHTML = '';
+                files.forEach(f => {
+                    const item = document.createElement('button');
+                    item.className = 'file-item';
+                    item.innerHTML =
+                        `<span class="fi-icon">${svgIcon(f.icon,26)}</span><span class="fi-name">${f.name}</span>`;
+                    item.addEventListener('dblclick', () => { if (f.isDir) { fileCurrentPath = fileCurrentPath.slice(
+                                0, fileCurrentPath.indexOf(cur) + 1);
+                            fileCurrentPath.push(f.path);
+                            updateFileView(winEl); } else showNotification(`「${f.name}」を開きました`); });
+                    main.appendChild(item);
+                });
+            }
+
+            function navigateFileTo(idx, appId) { fileCurrentPath = fileCurrentPath.slice(0, idx + 1); const wd =
+                    openWindows[appId]; if (wd) updateFileView(wd.element); }
+            window.navigateFileTo = navigateFileTo;
+
+            function openFiles() {
+                const wd = openWindows['files'];
+                if (wd && !wd.minimized) { focusWindow('files'); return; }
+                if (wd && wd.minimized) { restoreWindow('files'); return; }
+                const win = createWindowElement('files', 'Files', 'icon-folder', 660, 450);
+                const body = win.querySelector('.window-body');
+                if (body.querySelector('.file-sidebar')) return;
+                body.style.display = 'flex';
+                body.style.flexDirection = 'row';
+                const sidebar = document.createElement('div');
+                sidebar.className = 'file-sidebar';
+                [{ id: 'icon-home', label: 'Home', path: ['ホーム'] }, { id: 'icon-documents', label: 'Documents',
+                    path: ['ホーム', 'Documents'] }, { id: 'icon-images', label: 'Images', path: ['ホーム', 'Images'] }, { id: 'icon-music-folder',
+                    label: 'Music', path: ['ホーム', 'Music'] }].forEach(si => {
+                    const btn = document.createElement('button');
+                    btn.className = 'sidebar-item';
+                    btn.innerHTML = `${svgIcon(si.id,14)} ${si.label}`;
+                    btn.addEventListener('click', () => { fileCurrentPath = [...si.path];
+                        updateFileView(win);
+                        sidebar.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active'); });
+                    sidebar.appendChild(btn);
+                });
+                sidebar.querySelector('.sidebar-item').classList.add('active');
+                body.appendChild(sidebar);
+                const rs = document.createElement('div');
+                rs.style.cssText = 'flex:1;display:flex;flex-direction:column;min-width:180px;';
+                const bc = document.createElement('div');
+                bc.className = 'file-breadcrumb';
+                rs.appendChild(bc);
+                const main = document.createElement('div');
+                main.className = 'file-main';
+                rs.appendChild(main);
+                body.appendChild(rs);
+                fileCurrentPath = ['ホーム'];
+                updateFileView(win);
+            }
+
+            // ── 設定 ──
+            function openSettings() {
+                const wd = openWindows['settings'];
+                if (wd && !wd.minimized) { focusWindow('settings'); return; }
+                if (wd && wd.minimized) { restoreWindow('settings'); return; }
+                const win = createWindowElement('settings', 'Settings', 'icon-settings', 620, 450);
+                const body = win.querySelector('.window-body');
+                if (body.querySelector('.settings-sidebar')) return;
+                body.style.display = 'flex';
+                body.style.flexDirection = 'row';
+                const sidebar = document.createElement('div');
+                sidebar.className = 'settings-sidebar';
+                [{ id: 'icon-display', label: 'Display' }, { id: 'icon-speaker', label: 'Sound' }, { id: 'icon-network',
+                    label: 'Network' }, { id: 'icon-shield', label: 'Privacy' }, { id: 'icon-info',
+                    label: 'System Info' }].forEach(si => {
+                    const btn = document.createElement('button');
+                    btn.className = 'ss-item';
+                    btn.innerHTML = `${svgIcon(si.id,14)} ${si.label}`;
+                    btn.addEventListener('click', () => { sidebar.querySelectorAll('.ss-item').forEach(b => b.classList
+                            .remove('active'));
+                        btn.classList.add('active');
+                        updateSettingsContent(win, si.label); });
+                    sidebar.appendChild(btn);
+                });
+                sidebar.querySelector('.ss-item').classList.add('active');
+                body.appendChild(sidebar);
+                const main = document.createElement('div');
+                main.className = 'settings-main';
+                body.appendChild(main);
+                updateSettingsContent(win, 'Display');
+            }
+
+            function updateSettingsContent(win, cat) {
+                const main = win.querySelector('.settings-main');
+                if (!main) return;
+                let h = '';
+                switch (cat) {
+                    case 'Display':
+                        h =
+                        '<h3>Display</h3><div class="settings-row"><span>Brightness</span><input type="range" min="0" max="100" value="80"></div><div class="settings-row"><span>Night Mode</span><button class="toggle" onclick="this.classList.toggle(\'on\')"></button></div>';
+                        break;
+                    case 'Sound':
+                        h =
+                        '<h3>Sound</h3><div class="settings-row"><span>Volume</span><input type="range" min="0" max="100" value="65"></div><div class="settings-row"><span>Mute</span><button class="toggle" onclick="this.classList.toggle(\'on\')"></button></div>';
+                        break;
+                    case 'Network':
+                        h =
+                        '<h3>Network</h3><div class="settings-row"><span>Wi-Fi</span><button class="toggle on" onclick="this.classList.toggle(\'on\')"></button></div><div class="settings-row"><span>SSID</span><span class="settings-info-value">MIN-tube-Net</span></div>';
+                        break;
+                    case 'Privacy':
+                        h =
+                        '<h3>Privacy</h3><div class="settings-row"><span>Location</span><button class="toggle" onclick="this.classList.toggle(\'on\')"></button></div><div class="settings-row"><span>Camera</span><button class="toggle" onclick="this.classList.toggle(\'on\')"></button></div>';
+                        break;
+                    case 'System Info':
+                        h =
+                        '<h3>System Info</h3><div class="settings-row"><span>OS</span><span class="settings-info-value">MIN-tube OS v2.0</span></div><div class="settings-row"><span>Kernel</span><span class="settings-info-value">MIN-kernel 5.15</span></div>';
+                        break;
+                }
+                main.innerHTML = h;
+            }
+
+            // ── ターミナル ──
+            function openTerminal() {
+                const wd = openWindows['terminal'];
+                if (wd && !wd.minimized) { focusWindow('terminal'); return; }
+                if (wd && wd.minimized) { restoreWindow('terminal'); return; }
+                const win = createWindowElement('terminal', 'Terminal', 'icon-terminal', 600, 400);
+                const body = win.querySelector('.window-body');
+                if (body.querySelector('.terminal-body')) return;
+                body.style.display = 'flex';
+                body.style.flexDirection = 'column';
+                body.style.background = '#0d1117';
+                const output = document.createElement('div');
+                output.className = 'terminal-body';
+                output.innerHTML =
+                    '<span style="color:#58a6ff;">MIN-tube OS Terminal v2.0</span>\n<span style="color:#8b949e;">commands: help, date, whoami, clear, echo, neofetch, ls, pwd, uname</span>\n';
+                body.appendChild(output);
+                const il = document.createElement('div');
+                il.className = 'terminal-input-line';
+                il.innerHTML = '<span class="terminal-prompt">user@min-tube:~$</span><input class="terminal-input" autofocus>';
+                body.appendChild(il);
+                const input = il.querySelector('.terminal-input');
+                const cmdHistory = [];
+                let hi = -1;
+
+                function ao(t, c = '#c9d1d9') { output.innerHTML +=
+                    `<span style="color:${c};">${t}</span>\n`;
+                    output.scrollTop = output.scrollHeight; }
+                input.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') {
+                        const cmd = input.value.trim();
+                        cmdHistory.push(cmd);
+                        hi = cmdHistory.length;
+                        ao(`user@min-tube:~$ ${cmd}`, '#fff');
+                        let r = '',
+                            rc = '#c9d1d9';
+                        switch (cmd.toLowerCase()) {
+                            case 'help':
+                                r = 'help, date, whoami, clear, echo, neofetch, ls, pwd, uname';
+                                break;
+                            case 'date':
+                                r = new Date().toString();
+                                break;
+                            case 'whoami':
+                                r = 'user';
+                                break;
+                            case 'clear':
+                                output.innerHTML = '';
+                                r = '';
+                                break;
+                            case 'neofetch':
+                                r =
+                                    '    ╭───╮    MIN-tube OS v2.0\n    │● ●│    Kernel: MIN-kernel 5.15\n    │ △ │    Uptime: ' +
+                                    Math.floor(Math.random() * 24) + 'h';
+                                rc = '#58a6ff';
+                                break;
+                            case 'ls':
+                                r = 'Documents  Images  Music  readme.txt';
+                                break;
+                            case 'pwd':
+                                r = '/home/user';
+                                break;
+                            case 'uname':
+                                r = 'MIN-tube OS 2.0.0 MIN-kernel 5.15';
+                                break;
+                            default:
+                                if (cmd.startsWith('echo ')) r = cmd.substring(5);
+                                else if (cmd === '') r = '';
+                                else { r = 'command not found: ' + cmd;
+                                    rc = '#f85149'; }
+                        }
+                        if (r) ao(r, rc);
+                        input.value = '';
+                    } else if (e.key === 'ArrowUp') { e.preventDefault(); if (hi > 0) { hi--;
+                            input.value = cmdHistory[hi]; } } else if (e.key === 'ArrowDown') { e.preventDefault(); if (
+                            hi < cmdHistory.length - 1) { hi++;
+                            input.value = cmdHistory[hi]; } else { hi = cmdHistory.length;
+                            input.value = ''; } }
+                });
+                setTimeout(() => input.focus(), 100);
+            }
+
+            // ── メモ帳 ──
+            function openNotepad() {
+                const wd = openWindows['notepad'];
+                if (wd && !wd.minimized) { focusWindow('notepad'); return; }
+                if (wd && wd.minimized) { restoreWindow('notepad'); return; }
+                const win = createWindowElement('notepad', 'Notes', 'icon-notepad', 500, 380);
+                const body = win.querySelector('.window-body');
+                if (body.querySelector('.notepad-body')) return;
+                body.style.display = 'flex';
+                body.style.flexDirection = 'column';
+                const tb = document.createElement('div');
+                tb.className = 'notepad-toolbar';
+                tb.innerHTML =
+                    '<button class="np-btn" id="np-clear">Clear</button><span style="flex:1;"></span><span id="np-char-count" style="font-size:10px;color:#94a3b8;">0 chars</span>';
+                body.appendChild(tb);
+                const ea = document.createElement('div');
+                ea.className = 'notepad-body';
+                const ta = document.createElement('textarea');
+                ta.placeholder = 'ここにメモを入力...';
+                ta.style.cssText =
+                    'flex:1;width:100%;border:none;resize:none;padding:14px 16px;font-size:13px;font-family:inherit;outline:none;line-height:1.7;color:#d0d6e0;background:transparent;';
+                ea.appendChild(ta);
+                body.appendChild(ea);
+                const sb = document.createElement('div');
+                sb.className = 'notepad-status';
+                sb.innerHTML = '<span id="np-words">Words: 0</span><span id="np-lines">Lines: 1</span>';
+                body.appendChild(sb);
+
+                function us() { const t = ta.value;
+                    document.getElementById('np-char-count').textContent = t.length + ' chars';
+                    document.getElementById('np-words').textContent = 'Words: ' + (t.trim() === '' ? 0 : t.trim().split(
+                        /\s+/).length);
+                    document.getElementById('np-lines').textContent = 'Lines: ' + (t === '' ? 1 : t.split('\n').length); }
+                ta.addEventListener('input', us);
+                tb.querySelector('#np-clear').addEventListener('click', () => { ta.value = '';
+                    us(); });
+                ta.focus();
+                us();
+            }
+
+            // ── 電卓 ──
+            function openCalculator() {
+                const wd = openWindows['calculator'];
+                if (wd && !wd.minimized) { focusWindow('calculator'); return; }
+                if (wd && wd.minimized) { restoreWindow('calculator'); return; }
+                const win = createWindowElement('calculator', 'Calculator', 'icon-calculator', 300, 390);
+                const body = win.querySelector('.window-body');
+                if (body.querySelector('.calc-body')) return;
+                body.style.display = 'flex';
+                body.style.flexDirection = 'column';
+                body.style.background = 'rgba(18,24,40,0.3)';
+                body.style.padding = '8px';
+                body.style.gap = '6px';
+                const disp = document.createElement('div');
+                disp.className = 'calc-display';
+                disp.textContent = '0';
+                body.appendChild(disp);
+                const grid = document.createElement('div');
+                grid.className = 'calc-grid';
+                const btns = [{ t: 'AC', c: 'ac' }, { t: '±', c: 'op' }, { t: '%', c: 'op' }, { t: '÷', c: 'op' }, { t: '7' },
+                { t: '8' }, { t: '9' }, { t: '×', c: 'op' }, { t: '4' }, { t: '5' }, { t: '6' }, { t: '−', c: 'op' },
+                { t: '1' }, { t: '2' }, { t: '3' }, { t: '+', c: 'op' }, { t: '0', s: 'grid-column:span 2;' }, { t: '.' },
+                { t: '=', c: 'eq' }];
+                let expr = '',
+                    rst = !1;
+                btns.forEach(b => {
+                    const btn = document.createElement('button');
+                    btn.className = 'calc-btn' + (b.c ? ' ' + b.c : '');
+                    btn.textContent = b.t;
+                    if (b.s) btn.style.cssText = b.s;
+                    btn.addEventListener('click', () => {
+                        const v = b.t;
+                        if (v === 'AC') { expr = '';
+                            disp.textContent = '0';
+                            rst = !1; } else if (v === '=') { try { const s = expr.replace(/×/g, '*')
+                                    .replace(/÷/g, '/').replace(/−/g, '-');
+                                const r = Function('"use strict";return (' + s + ')')();
+                                disp.textContent = Number.isFinite(r) ? r : 'Error';
+                                expr = String(r); } catch { disp.textContent = 'Error';
+                                expr = ''; }
+                            rst = !0; } else if (v === '±') { if (expr && expr !== '0') { expr = expr
+                                    .startsWith('-') ? expr.slice(1) : '-' + expr;
+                                disp.textContent = expr; } } else { if (rst) { expr = '';
+                                rst = !1; }
+                            expr += v;
+                            disp.textContent = expr; }
+                    });
+                    grid.appendChild(btn);
+                });
+                body.appendChild(grid);
+            }
+
+            // ── ショートカット ──
+            document.addEventListener('keydown', e => {
+                if (!isLoggedIn) return;
+                if (e.altKey && !e.ctrlKey && !e.metaKey) { const m = { b: 'browser', f: 'files', s: 'settings',
+                        t: 'terminal', n: 'notepad', c: 'calculator' }; if (m[e.key.toLowerCase()]) { e
+                        .preventDefault();
+                        openApp(m[e.key.toLowerCase()]); } if (e.key.toLowerCase() === 'escape') { e.preventDefault();
+                        closeLauncherDirect(); } }
+                if (e.key === 'Escape' && launcherOpen) closeLauncherDirect();
+            });
+
+            updateShelfIndicators();
+            console.log('MIN-tube OS v2.0 — System Tray Ready');
+            console.log('Shortcuts: Alt+B/F/S/T/N/C');
+
+            window.openApp = openApp;
+            window.handleShelfClick = handleShelfClick;
+            window.toggleLauncher = toggleLauncher;
+            window.closeLauncher = closeLauncher;
+            window.closeLauncherDirect = closeLauncherDirect;
+            window.logout = logout;
+            window.closeWindowDirect = closeWindowDirect;
+            window.focusWindow = focusWindow;
+            window.navigateBrowser = navigateBrowser;
+            window.navigateFileTo = navigateFileTo;
+        })();
+    </script>
+</body>
+</html>
